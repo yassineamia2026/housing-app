@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مساكن مؤسسة البحث والتعليم</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+/* ===== LOGIN SCREEN ===== */
+#loginScreen {
+  position: fixed; inset: 0;
+  background: linear-gradient(135deg, #0d5c2e 0%, #1a7a40 50%, #0d5c2e 100%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+.login-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 48px 40px;
+  width: 380px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  text-align: center;
+}
+.login-logo {
+  font-size: 3rem;
+  margin-bottom: 8px;
+}
+.login-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #0d5c2e;
+  margin-bottom: 4px;
+}
+.login-sub {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 32px;
+}
+.login-field {
+  margin-bottom: 16px;
+  text-align: right;
+}
+.login-field label {
+  display: block;
+  font-size: 0.85rem;
+  color: #555;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.login-field input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+  text-align: right;
+  font-family: inherit;
+}
+.login-field input:focus {
+  border-color: #1a7a40;
+}
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #1a7a40, #0d5c2e);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: opacity 0.2s;
+  font-family: inherit;
+}
+.login-btn:hover { opacity: 0.9; }
+.login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.login-error {
+  color: #c0392b;
+  font-size: 0.85rem;
+  margin-top: 12px;
+  display: none;
+}
+/* ===== LOADING OVERLAY ===== */
+#loadingOverlay {
+  position: fixed; inset: 0;
+  background: rgba(13,92,46,0.92);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 8888;
+  color: #fff;
+}
+.loading-spinner {
+  width: 48px; height: 48px;
+  border: 5px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 1.1rem; font-weight: 600; }
+/* ===== USER BAR ===== */
+#userBar {
+  display: none;
+  background: #0d5c2e;
+  color: #fff;
+  padding: 6px 20px;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#userBar .user-info { display: flex; align-items: center; gap: 8px; }
+#userBar .logout-btn {
+  background: rgba(255,255,255,0.15);
+  border: none; color: #fff;
+  padding: 4px 14px; border-radius: 20px;
+  cursor: pointer; font-size: 0.8rem;
+  font-family: inherit;
+  transition: background 0.2s;
+}
+#userBar .logout-btn:hover { background: rgba(255,255,255,0.25); }
+/* ===== MAIN APP (hidden until login) ===== */
+#mainApp { display: none; }
+/* ===== SUPABASE STATUS ===== */
+.db-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 0.75rem;
+}
+.db-dot { width: 7px; height: 7px; border-radius: 50%; background: #5feba0; }
+
+
+  :root {
+    --green-dark: #0d5c2e;
+    --green: #1a7a40;
+    --green-light: #2da05a;
+    --green-pale: #e8f5ed;
+    --gold: #c9a227;
+    --gold-light: #f0d165;
+    --cream: #faf8f3;
+    --text-dark: #1a2115;
+    --text-mid: #3a4a35;
+    --text-light: #6b7f66;
+    --border: #d4e6d4;
+    --white: #ffffff;
+    --red: #c0392b;
+    --blue: #2471a3;
+    --shadow: 0 4px 24px rgba(13,92,46,0.10);
+    --shadow-lg: 0 8px 40px rgba(13,92,46,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', 'Segoe UI', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+    direction: rtl;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green) 60%, var(--green-light) 100%);
+    color: white;
+    padding: 0;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: -40px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(201,162,39,0.12);
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+  }
+  .header-icon {
+    width: 64px; height: 64px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    border: 2px solid rgba(255,255,255,0.25);
+    flex-shrink: 0;
+  }
+  .header-text h1 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
+  .header-text p {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    margin-top: 4px;
+    font-weight: 400;
+  }
+  .header-badge {
+    margin-right: auto;
+    background: var(--gold);
+    color: var(--green-dark);
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 24px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: white;
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 18px;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .tab-btn:hover { background: var(--green-pale); color: var(--green); }
+  .tab-btn.active {
+    background: var(--green);
+    color: white;
+    box-shadow: 0 3px 12px rgba(26,122,64,0.3);
+  }
+  .tab-icon { font-size: 1.1rem; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* STAT CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    border-radius: 0 16px 0 80px;
+    opacity: 0.1;
+  }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.gold::before { background: var(--gold); }
+  .stat-card.red::before { background: var(--red); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-label { font-size: 0.82rem; font-weight: 600; color: var(--text-light); margin-bottom: 8px; }
+  .stat-value { font-size: 2.2rem; font-weight: 900; line-height: 1; }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.gold .stat-value { color: var(--gold); }
+  .stat-card.red .stat-value { color: var(--red); }
+  .stat-card.blue .stat-value { color: var(--blue); }
+  .stat-sub { font-size: 0.78rem; color: var(--text-light); margin-top: 6px; }
+  .stat-icon { font-size: 2rem; position: absolute; top: 16px; left: 16px; opacity: 0.15; }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 800px) { .charts-row { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: white;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .chart-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--green-pale);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* BAR CHART */
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { font-size: 0.8rem; font-weight: 600; width: 110px; text-align: right; color: var(--text-mid); flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; background: var(--green-pale); border-radius: 6px; height: 22px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s cubic-bezier(.4,0,.2,1); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+  .bar-fill span { font-size: 0.75rem; font-weight: 700; color: white; }
+
+  /* DONUT */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-svg { flex-shrink: 0; }
+  .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { flex: 1; color: var(--text-mid); font-weight: 600; }
+  .legend-val { font-weight: 700; color: var(--text-dark); }
+
+  /* SEARCH & FILTERS */
+  .search-bar {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .search-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 160px; }
+  .search-group label { font-size: 0.78rem; font-weight: 700; color: var(--text-light); }
+  .search-group input, .search-group select {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.88rem;
+    color: var(--text-dark);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-group input:focus, .search-group select:focus { border-color: var(--green); background: white; }
+  .btn-search {
+    padding: 9px 22px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    align-self: flex-end;
+    white-space: nowrap;
+  }
+  .btn-search:hover { background: var(--green-dark); }
+  .btn-reset {
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--text-light);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    align-self: flex-end;
+  }
+  .btn-reset:hover { border-color: var(--red); color: var(--red); }
+
+  /* RESULTS INFO */
+  .results-info {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .results-info strong { color: var(--green); }
+
+  /* TABLE */
+  .table-wrap {
+    background: white;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead { background: linear-gradient(135deg, var(--green-dark), var(--green)); }
+  thead th {
+    padding: 13px 14px;
+    color: white;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  thead th:hover { background: rgba(255,255,255,0.1); }
+  tbody tr { border-bottom: 1px solid var(--green-pale); transition: background 0.15s; }
+  tbody tr:hover { background: var(--green-pale); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 11px 14px; font-size: 0.83rem; color: var(--text-mid); vertical-align: middle; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-villa { background: #e8f5e9; color: #1b5e20; }
+  .badge-arab { background: #fff3e0; color: #e65100; }
+  .badge-apt { background: #e3f2fd; color: #0d47a1; }
+  .badge-other { background: #f3e5f5; color: #4a148c; }
+  .badge-registered { background: #e8f5e9; color: #1b5e20; }
+  .badge-unknown { background: #fafafa; color: #757575; border: 1px solid #eee; }
+  .badge-unregistered { background: #ffebee; color: #c62828; }
+  .vacant-row { background: #fff8e1 !important; }
+  .vacant-row:hover { background: #fff3cd !important; }
+  .name-cell { font-weight: 700; color: var(--text-dark); }
+  .action-btn {
+    padding: 4px 12px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .action-btn.view-btn { background: var(--green-pale); color: var(--green); }
+  .action-btn.view-btn:hover { background: var(--green); color: white; }
+
+  /* PAGINATION */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    background: white;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .page-info { font-size: 0.83rem; color: var(--text-light); }
+  .page-btns { display: flex; gap: 6px; }
+  .page-btn {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-mid);
+    transition: all 0.15s;
+  }
+  .page-btn:hover { border-color: var(--green); color: var(--green); }
+  .page-btn.active { background: var(--green); color: white; border-color: var(--green); }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,92,46,0.3);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    max-width: 680px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    direction: rtl;
+  }
+  .modal-header {
+    background: linear-gradient(135deg, var(--green-dark), var(--green));
+    color: white;
+    padding: 22px 24px;
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 1.1rem; font-weight: 800; }
+  .modal-close {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 1.3rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.3); }
+  .modal-body { padding: 24px; }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 500px) { .detail-grid { grid-template-columns: 1fr; } }
+  .detail-item {
+    background: var(--green-pale);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .detail-item.full { grid-column: 1 / -1; }
+  .detail-key { font-size: 0.75rem; font-weight: 700; color: var(--text-light); margin-bottom: 4px; }
+  .detail-val { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+  .detail-section-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--green-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 0 6px;
+    border-bottom: 2px solid var(--green-pale);
+    margin-bottom: 12px;
+    grid-column: 1 / -1;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-light);
+  }
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; display: block; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* OCCUPANCY progress */
+  .occ-bar-wrap { margin-top: 8px; }
+  .occ-bar-track { background: var(--green-pale); border-radius: 8px; height: 10px; overflow: hidden; }
+  .occ-bar-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--green), var(--green-light)); }
+
+  /* UPLOAD BUTTON */
+  .upload-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 12px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .upload-btn:hover {
+    background: rgba(255,255,255,0.28);
+    border-color: white;
+    transform: translateY(-1px);
+  }
+  .upload-btn input[type=file] { display: none; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green-dark);
+    color: white;
+    padding: 13px 26px;
+    border-radius: 14px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    z-index: 2000;
+    transition: transform 0.35s cubic-bezier(.4,0,.2,1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--red); }
+
+  /* FILE INFO STRIP */
+  .file-strip {
+    display: none;
+    background: linear-gradient(90deg, #e8f5ed, #f0faf3);
+    border-bottom: 2px solid var(--green-pale);
+    padding: 8px 32px;
+    font-size: 0.82rem;
+    color: var(--green-dark);
+    font-weight: 600;
+    align-items: center;
+    gap: 10px;
+  }
+  .file-strip.visible { display: flex; }
+  .file-strip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  @media (max-width: 600px) {
+    .header-inner { flex-wrap: wrap; }
+    .header-badge { margin-right: 0; }
+    main { padding: 16px 12px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card.purple { background: linear-gradient(135deg,#6c3483,#8e44ad); color:#fff; }
+  .stat-card.teal { background: linear-gradient(135deg,#0e6655,#1abc9c); color:#fff; }
+  #regionTable tbody tr:hover { background: #f0faf4; cursor:pointer; }
+  #regionTable tbody tr:hover td:first-child { color: #1a7a40; }
+
+  </style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🏠</div>
+    <div class="login-title">مساكن مؤسسة البحث والتعليم</div>
+    <div class="login-sub">سجّل دخولك للمتابعة</div>
+    <div class="login-field">
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="loginEmail" placeholder="example@domain.com" onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <div class="login-field">
+      <label>كلمة السر</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">دخول</button>
+    <div class="login-error" id="loginError">بريد إلكتروني أو كلمة سر غير صحيحة</div>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay" style="display:none">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">جاري تحميل البيانات...</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+
+  <!-- USER BAR -->
+  <div id="userBar">
+    <div class="user-info">
+      <span>👤</span>
+      <span id="userEmail"></span>
+      <span class="db-badge"><span class="db-dot"></span> متصل بقاعدة البيانات</span>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">تسجيل الخروج</button>
+  </div>
+
+  <header>
+    <div class="header-content">
+      <div class="header-title">
+        <span class="header-icon">🏠</span>
+        <div>
+          <div class="title-main">مساكن مؤسسة البحث والتعليم الفلاحي</div>
+          <div class="title-sub">لوحة القيادة الإدارية</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label class="upload-btn" for="fileInput">
+          <span>📂</span> رفع ملف Excel
+          <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(this)">
+        </label>
+        <button class="export-btn" onclick="exportToExcel()">⬇️ تصدير</button>
+      </div>
+    </div>
+    <div class="file-strip" id="fileStrip">
+      <div class="dot"></div>
+      <span id="fileStripText">متصل بقاعدة البيانات</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('dashboard')">
+        <span class="tab-icon">📊</span> لوحة القيادة
+      </button>
+      <button class="tab-btn" onclick="switchTab('list')">
+        <span class="tab-icon">🏠</span> قائمة المساكن
+      </button>
+      <button class="tab-btn" onclick="switchTab('occupants')">
+        <span class="tab-icon">👥</span> الشاغلون
+      </button>
+      <button class="tab-btn" onclick="switchTab('vacant')">
+        <span class="tab-icon">🔑</span> المساكن الشاغرة
+      </button>
+      <button class="tab-btn" onclick="switchTab('regions')">
+        <span class="tab-icon">🗺️</span> إحصائيات الولايات
+      </button>
+      <button class="tab-btn" onclick="switchTab('mutasaref')">
+        <span class="tab-icon">🏛️</span> المتصرفون
+      </button>
+    </div>
+
+    <!-- DASHBOARD -->
+  <div id="panel-dashboard" class="panel active">
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-icon">🏘️</div>
+        <div class="stat-label">إجمالي المساكن</div>
+        <div class="stat-value">315</div>
+        <div class="stat-sub">في 16 ولاية تونسية</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon">👤</div>
+        <div class="stat-label">مساكن مشغولة</div>
+        <div class="stat-value">248</div>
+        <div class="occ-bar-wrap">
+          <div class="occ-bar-track"><div class="occ-bar-fill" style="width:78.7%"></div></div>
+          <div class="stat-sub">نسبة الإشغال 78.7٪</div>
+        </div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon">🔑</div>
+        <div class="stat-label">مساكن شاغرة</div>
+        <div class="stat-value">67</div>
+        <div class="stat-sub">21.3٪ من المجموع</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-icon">📐</div>
+        <div class="stat-label">متوسط المساحة</div>
+        <div class="stat-value">89.8</div>
+        <div class="stat-sub">متر مربع مغطى</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <!-- Bar: By Mutasaref -->
+      <div class="chart-card">
+        <div class="chart-title">🏛️ توزيع المساكن حسب المتصرف</div>
+        <div class="bar-chart" id="mutasarefDashChart"></div>
+      </div>
+
+      <!-- Donut: By Type -->
+      <div class="chart-card">
+        <div class="chart-title">🏠 أنواع المساكن</div>
+        <div class="donut-wrap">
+          <svg class="donut-svg" width="140" height="140" viewBox="0 0 140 140" id="donutSvg"></svg>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <!-- Bar: By Region -->
+      <div class="chart-card">
+        <div class="chart-title">📍 توزيع المساكن حسب الولاية</div>
+        <div class="bar-chart" id="regionChart"></div>
+      </div>
+      <!-- Legal status -->
+      <div class="chart-card">
+        <div class="chart-title">📋 الوضعية العقارية</div>
+        <div class="bar-chart" id="legalChart"></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <!-- Top ranks -->
+      <div class="chart-card">
+        <div class="chart-title">🎖️ أكثر الرتب الوظيفية (أول 8)</div>
+        <div class="bar-chart" id="rankChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div id="panel-list" class="panel">
+    <div class="search-bar">
+      <div class="search-group">
+        <label>🔍 بحث عام</label>
+        <input type="text" id="searchInput" placeholder="اسم، عنوان، عدد رتبي..." oninput="applyFilters()">
+      </div>
+      <div class="search-group">
+        <label>📍 الولاية</label>
+        <select id="filterRegion" onchange="applyFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>🏠 نوع المحل</label>
+        <select id="filterType" onchange="applyFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>📋 الوضعية العقارية</label>
+        <select id="filterLegal" onchange="applyFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>🏛️ المتصرف</label>
+        <select id="filterMutasaref" onchange="applyFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+      <button class="btn-reset" onclick="resetFilters()">↺ إعادة ضبط</button>
+    </div>
+
+    <div class="results-info" id="resultsInfo">عرض <strong>315</strong> مسكن</div>
+
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th onclick="sortTable('العدد الرتبي')">العدد الرتبي ⇅</th>
+              <th onclick="sortTable('إسم الولاية')">الولاية ⇅</th>
+              <th onclick="sortTable('إسم المعتمدية')">المعتمدية ⇅</th>
+              <th>العنوان</th>
+              <th onclick="sortTable('نوع المحل')">نوع المحل ⇅</th>
+              <th onclick="sortTable('المساحة المغطاة')">المساحة م² ⇅</th>
+              <th onclick="sortTable('الوضعية العقارية')">الوضعية العقارية ⇅</th>
+              <th>الشاغل</th>
+              <th>تفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="paginationWrap">
+        <div class="page-info" id="pageInfo"></div>
+        <div class="page-btns" id="pageBtns"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCCUPANTS -->
+  <div id="panel-occupants" class="panel">
+    <div class="search-bar">
+      <div class="search-group">
+        <label>🔍 بحث بالاسم أو اللقب</label>
+        <input type="text" id="occSearch" placeholder="الاسم أو اللقب..." oninput="applyOccFilters()">
+      </div>
+      <div class="search-group">
+        <label>🎖️ الرتبة</label>
+        <select id="occRankFilter" onchange="applyOccFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>📍 الولاية</label>
+        <select id="occRegionFilter" onchange="applyOccFilters()">
+          <option value="">الكل</option>
+        </select>
+      </div>
+    </div>
+    <div class="results-info" id="occResultsInfo"></div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم الكامل</th>
+              <th>الرتبة</th>
+              <th>الخطة</th>
+              <th>تاريخ الولادة</th>
+              <th>الولاية</th>
+              <th>المعتمدية</th>
+              <th>تاريخ الإشغال</th>
+              <th>تفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="occTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="occPaginationWrap">
+        <div class="page-info" id="occPageInfo"></div>
+        <div class="page-btns" id="occPageBtns"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VACANT -->
+  <div id="panel-vacant" class="panel">
+    <div class="stats-grid" id="vacantTypeCards" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 20px;">
+      <div class="stat-card red">
+        <div class="stat-label">إجمالي الشاغرة</div>
+        <div class="stat-value" id="vacantTotal">—</div>
+      </div>
+      <!-- بطاقات الأنواع تُولَّد ديناميكياً بواسطة buildVacant() -->
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>العدد الرتبي</th>
+              <th>الولاية</th>
+              <th>المعتمدية</th>
+              <th>العنوان</th>
+              <th>نوع المحل</th>
+              <th>المساحة م²</th>
+              <th>الوضعية العقارية</th>
+              <th>تاريخ البناء</th>
+              <th>تفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="vacantTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGIONS -->
+  <div id="panel-regions" class="panel">
+
+    <!-- بطاقات ملخص -->
+    <div class="stats-grid" id="regionSummaryCards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:20px;"></div>
+
+    <!-- فلتر الولاية -->
+    <div class="search-bar" style="margin-bottom:16px;">
+      <div class="search-group">
+        <label>📍 اختر ولاية</label>
+        <select id="regionDetailFilter" onchange="buildRegionDetail()">
+          <option value="">كل الولايات</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- جدول الإحصائيات -->
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table id="regionTable" style="width:100%">
+          <thead>
+            <tr>
+              <th>الولاية</th>
+              <th>إجمالي المساكن</th>
+              <th>مشغولة</th>
+              <th>شاغرة</th>
+              <th>نسبة الإشغال</th>
+              <th>متوسط المساحة (م²)</th>
+              <th>أكثر نوع</th>
+              <th>الوضعية الغالبة</th>
+            </tr>
+          </thead>
+          <tbody id="regionTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- تفاصيل ولاية محددة -->
+    <div id="regionDetailSection" style="display:none;margin-top:24px;">
+      <h3 id="regionDetailTitle" style="color:#1a7a40;margin-bottom:12px;font-size:1.1rem;"></h3>
+      <div class="stats-grid" id="regionDetailCards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px;"></div>
+      <!-- مخطط الأنواع للولاية -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="chart-card">
+          <div class="chart-title">توزيع الأنواع</div>
+          <div id="regionTypeChart"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">الوضعية العقارية</div>
+          <div id="regionLegalChart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MUTASAREF -->
+  <div id="panel-mutasaref" class="panel">
+
+    <!-- بطاقات ملخص -->
+    <div class="stats-grid" id="mutasarefSummaryCards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:20px;"></div>
+
+    <!-- مخطط التوزيع -->
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">📊 توزيع المساكن حسب المتصرف</div>
+      <div id="mutasarefBarChart" style="padding:8px 0;"></div>
+    </div>
+
+    <!-- جدول الإحصائيات -->
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table id="mutasarefTable" style="width:100%">
+          <thead>
+            <tr>
+              <th>المتصرف</th>
+              <th>إجمالي المساكن</th>
+              <th>مشغولة</th>
+              <th>شاغرة</th>
+              <th>نسبة الإشغال</th>
+              <th>المساحة الجملية (م²)</th>
+              <th>متوسط المساحة (م²)</th>
+              <th>عدد الولايات</th>
+              <th>أكثر نوع</th>
+            </tr>
+          </thead>
+          <tbody id="mutasarefTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- تفاصيل متصرف -->
+    <div id="mutasarefDetailSection" style="display:none;margin-top:24px;">
+      <h3 id="mutasarefDetailTitle" style="color:#1a7a40;margin-bottom:12px;font-size:1.1rem;"></h3>
+      <div class="stats-grid" id="mutasarefDetailCards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="chart-card">
+          <div class="chart-title">توزيع الأنواع</div>
+          <div id="mutasarefTypeChart"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">توزيع حسب الولاية</div>
+          <div id="mutasarefRegionChart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  </main>
+
+</div><!-- end mainApp -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+
+<script>
+// =============================================
+// SUPABASE CONFIG — ضع مفاتيحك هنا
+// =============================================
+const SUPABASE_URL = 'https://iozrhbdrygtckrcifxil.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvenJoYmRyeWd0Y2tyY2lmeGlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3ODEyMjQsImV4cCI6MjA4ODM1NzIyNH0.Ah6wEsM2Q8LgqPp5WFce4GRysef1xcgKZkwrGAjZ7BI';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let DATA = [];
+let currentUser = null;
+
+// =============================================
+// AUTH
+// =============================================
+async function initAuth() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await showApp();
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('loginError');
+
+  if (!email || !password) return;
+  btn.disabled = true;
+  btn.textContent = 'جاري الدخول...';
+  err.style.display = 'none';
+
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    err.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'دخول';
+    return;
+  }
+  currentUser = data.user;
+  await showApp();
+}
+
+async function doLogout() {
+  await supabase.auth.signOut();
+  location.reload();
+}
+
+async function showApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.getElementById('loadingText').textContent = 'جاري تحميل البيانات من قاعدة البيانات...';
+
+  await loadDataFromSupabase();
+
+  document.getElementById('loadingOverlay').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('userBar').style.display = 'flex';
+  document.getElementById('userEmail').textContent = currentUser.email;
+
+  buildDashboard();
+  populateFilters();
+  applyFilters();
+  buildOccupants();
+  buildVacant();
+}
+
+// =============================================
+// LOAD DATA FROM SUPABASE
+// =============================================
+async function loadDataFromSupabase() {
+  let allRows = [];
+  let from = 0;
+  const pageSize = 1000;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('housing')
+      .select('*')
+      .range(from, from + pageSize - 1);
+
+    if (error || !data || data.length === 0) break;
+
+    // Map Supabase columns back to Arabic keys
+    const mapped = data.map(r => ({
+      'الجهة المتصرفة':   r.jiha_mutasarefa   || '',
+      'إسم الولاية':      r.ism_wilaya         || '',
+      'إسم المعتمدية':    r.ism_muatamadiya    || '',
+      'العدد الرتبي':     r.adad_rutbi         || '',
+      'المتصرف':          r.mutasaref          || '',
+      'العنوان':          r.unwaan             || '',
+      'المساحة المغطاة':  r.masaha_mughattat   || '',
+      'الكهرباء':         r.kahraba            || '',
+      'عداد الكهرباء':    r.adad_kahraba       || '',
+      'عدد  بيوت الراحة': r.adad_hammam        || '',
+      'عدد الأدواش':      r.adad_dush          || '',
+      'عدد المطابخ':      r.adad_matbakh       || '',
+      'عدد الغرف':        r.adad_ghuraf        || '',
+      'عداد الماء':       r.adad_maa           || '',
+      'المساحة الجملية':  r.masaha_jumliya     || '',
+      'نوع المحل':        r.naw_mahal          || '',
+      'تاريخ البناء':     r.tarikh_binaa       || '',
+      'عدد_ الرسم':       r.adad_rasm          || '',
+      'الوضعية العقارية': r.wadia_iqariya      || '',
+      'إسم الشاغل':       r.ism_shagil         || '',
+      'لقب الشاغل':       r.laqab_shagil       || '',
+      'تاريخ_الولادة':    r.tarikh_wilada      || '',
+      'الرتبة':           r.rutba              || '',
+      'الخطة':            r.khitta             || '',
+      'تاريخ_الإشغال':    r.tarikh_ishghal     || '',
+    }));
+
+    allRows = allRows.concat(mapped);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  DATA.length = 0;
+  allRows.forEach(r => DATA.push(r));
+
+  const strip = document.getElementById('fileStrip');
+  strip.classList.add('visible');
+  document.getElementById('fileStripText').textContent = `✅ قاعدة البيانات — ${DATA.length} سجل`;
+}
+
+// =============================================
+// UPLOAD EXCEL → SUPABASE
+// =============================================
+async function handleFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.getElementById('loadingText').textContent = 'جاري قراءة الملف...';
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const workbook = XLSX.read(e.target.result, { type: 'array' });
+      let sheetData = null;
+
+      for (const sheetName of workbook.SheetNames) {
+        const ws = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        if (rows.length > 0 && rows[0]['إسم الولاية'] !== undefined) {
+          sheetData = rows; break;
+        }
+        const rowsRaw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (rowsRaw.length > 1 && rowsRaw[0].includes('إسم الولاية')) {
+          const headers = rowsRaw[0];
+          sheetData = rowsRaw.slice(1).map(row => {
+            const obj = {};
+            headers.forEach((h, i) => { obj[h] = row[i] ?? ''; });
+            return obj;
+          });
+          break;
+        }
+      }
+
+      if (!sheetData || sheetData.length === 0) {
+        showToast('⚠️ لم يتم العثور على بيانات صحيحة', true);
+        document.getElementById('loadingOverlay').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('loadingText').textContent = 'جاري حذف البيانات القديمة...';
+
+      // حذف البيانات القديمة
+      const { error: delError } = await supabase.from('housing').delete().neq('id', 0);
+      if (delError) throw delError;
+
+      document.getElementById('loadingText').textContent = `جاري رفع ${sheetData.length} سجل...`;
+
+      // تحويل وإدراج البيانات الجديدة (دفعات 500)
+      const mapped = sheetData.map(r => ({
+        jiha_mutasarefa:  String(r['الجهة المتصرفة']  || ''),
+        ism_wilaya:       String(r['إسم الولاية']      || ''),
+        ism_muatamadiya:  String(r['إسم المعتمدية']    || ''),
+        adad_rutbi:       String(r['العدد الرتبي']     || ''),
+        mutasaref:        String(r['المتصرف']          || ''),
+        unwaan:           String(r['العنوان']          || ''),
+        masaha_mughattat: parseFloat(r['المساحة المغطاة'])  || null,
+        kahraba:          String(r['الكهرباء']         || ''),
+        adad_kahraba:     String(r['عداد الكهرباء']    || ''),
+        adad_hammam:      parseInt(r['عدد  بيوت الراحة']) || null,
+        adad_dush:        parseInt(r['عدد الأدواش'])   || null,
+        adad_matbakh:     parseInt(r['عدد المطابخ'])   || null,
+        adad_ghuraf:      parseInt(r['عدد الغرف'])     || null,
+        adad_maa:         String(r['عداد الماء']       || ''),
+        masaha_jumliya:   parseFloat(r['المساحة الجملية']) || null,
+        naw_mahal:        String(r['نوع المحل']        || ''),
+        tarikh_binaa:     String(r['تاريخ البناء']     || ''),
+        adad_rasm:        String(r['عدد_ الرسم']       || ''),
+        wadia_iqariya:    String(r['الوضعية العقارية'] || ''),
+        ism_shagil:       String(r['إسم الشاغل']       || ''),
+        laqab_shagil:     String(r['لقب الشاغل']       || ''),
+        tarikh_wilada:    String(r['تاريخ_الولادة']    || ''),
+        rutba:            String(r['الرتبة']           || ''),
+        khitta:           String(r['الخطة']            || ''),
+        tarikh_ishghal:   String(r['تاريخ_الإشغال']   || ''),
+      }));
+
+      const batchSize = 500;
+      for (let i = 0; i < mapped.length; i += batchSize) {
+        const batch = mapped.slice(i, i + batchSize);
+        const { error: insError } = await supabase.from('housing').insert(batch);
+        if (insError) throw insError;
+        document.getElementById('loadingText').textContent =
+          `جاري الرفع... ${Math.min(i + batchSize, mapped.length)} / ${mapped.length}`;
+      }
+
+      // تسجيل في upload_log
+      await supabase.from('upload_log').insert({
+        filename: file.name,
+        rows_count: sheetData.length,
+        uploaded_by: currentUser.email
+      });
+
+      // إعادة تحميل البيانات
+      await loadDataFromSupabase();
+      document.getElementById('loadingOverlay').style.display = 'none';
+      refreshAll(file.name, DATA.length);
+
+    } catch(err) {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      showToast('❌ خطأ: ' + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  input.value = '';
+}
+
+
+// ==================== DATA ====================
+let DATA = [];
+
+// ==================== EXCEL LOADER ====================
+function loadExcelFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const workbook = XLSX.read(e.target.result, { type: 'array' });
+
+      // Try to find the right sheet (first sheet with Arabic columns)
+      let sheetData = null;
+      for (const sheetName of workbook.SheetNames) {
+        const ws = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        if (rows.length > 0 && rows[0]['إسم الولاية'] !== undefined) {
+          sheetData = rows;
+          break;
+        }
+        // Try with header detection
+        const rowsRaw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (rowsRaw.length > 1) {
+          const headers = rowsRaw[0];
+          if (headers.includes('إسم الولاية')) {
+            sheetData = rowsRaw.slice(1).map(row => {
+              const obj = {};
+              headers.forEach((h, i) => { obj[h] = row[i] ?? ''; });
+              return obj;
+            });
+            break;
+          }
+        }
+      }
+
+      if (!sheetData || sheetData.length === 0) {
+        showToast('⚠️ لم يتم العثور على بيانات صحيحة في الملف', true);
+        return;
+      }
+
+      // Clean data
+      DATA.length = 0;
+      sheetData.forEach(row => {
+        const clean = {};
+        for (const k in row) {
+          const v = row[k];
+          clean[k] = (v === null || v === undefined || v !== v) ? '' : v;
+        }
+        DATA.push(clean);
+      });
+
+      // Refresh everything
+      refreshAll(file.name, DATA.length);
+
+    } catch(err) {
+      showToast('❌ خطأ في قراءة الملف: ' + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  input.value = ''; // allow re-loading same file
+}
+
+function refreshAll(fileName, count) {
+  // Reset state
+  sortKey = ''; sortAsc = true;
+  currentPage = 1; occPage = 1;
+
+  // Recalculate derived stats
+  const vacant = DATA.filter(r => r['لقب الشاغل'] === 'شاغر').length;
+  const occupied = count - vacant;
+  const areas = DATA.map(r => parseFloat(r['المساحة المغطاة'])).filter(v => !isNaN(v));
+  const avgArea = areas.length ? (areas.reduce((a,b)=>a+b,0)/areas.length).toFixed(1) : '—';
+
+  // Update stat cards
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.green .stat-value').textContent = count;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.green .stat-sub').textContent = `في ${[...new Set(DATA.map(r=>r['إسم الولاية']).filter(Boolean))].length} ولاية تونسية`;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.blue .stat-value').textContent = occupied;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.blue .occ-bar-fill').style.width = (occupied/count*100).toFixed(1)+'%';
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.blue .stat-sub').textContent = `نسبة الإشغال ${(occupied/count*100).toFixed(1)}٪`;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.red .stat-value').textContent = vacant;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.red .stat-sub').textContent = `${(vacant/count*100).toFixed(1)}٪ من المجموع`;
+  document.querySelector('#panel-dashboard .stats-grid .stat-card.gold .stat-value').textContent = avgArea;
+
+  // Rebuild charts
+  buildDashboard();
+
+  // Rebuild filters
+  document.getElementById('filterRegion').innerHTML = '<option value="">الكل</option>';
+  document.getElementById('occRankFilter').innerHTML = '<option value="">الكل</option>';
+  document.getElementById('occRegionFilter').innerHTML = '<option value="">الكل</option>';
+  populateFilters();
+
+  // Rebuild tables
+  applyFilters();
+  applyOccFilters();
+  buildVacant();
+
+  // Show file strip
+  const strip = document.getElementById('fileStrip');
+  strip.classList.add('visible');
+  document.getElementById('fileStripText').textContent = `✅ تم تحميل "${fileName}" — ${count} سجل محدّث`;
+
+  showToast(`✅ تم تحديث اللوحة بنجاح — ${count} مسكن`);
+}
+
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ==================== STATE ====================
+let filtered = [...DATA];
+let currentPage = 1;
+const PER_PAGE = 15;
+let sortKey = '';
+let sortAsc = true;
+let occFiltered = DATA.filter(r => r['لقب الشاغل'] && r['لقب الشاغل'] !== 'شاغر' && r['لقب الشاغل'] !== '');
+let occPage = 1;
+
+// ==================== INIT ====================
+
+
+// ==================== MUTASAREF TAB ====================
+function buildMutasarefTab() {
+  const mutasarefs = [...new Set(DATA.map(r=>r['المتصرف']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+
+  // ===== بطاقات الملخص =====
+  const total = DATA.length;
+  const maxM = mutasarefs.reduce((best,m) => {
+    const c = DATA.filter(r=>r['المتصرف']===m).length;
+    return c > (best.count||0) ? {name:m, count:c} : best;
+  }, {});
+  const avgPerM = (total / mutasarefs.length).toFixed(1);
+
+  document.getElementById('mutasarefSummaryCards').innerHTML = `
+    <div class="stat-card green">
+      <div class="stat-label">عدد المتصرفين</div>
+      <div class="stat-value">${mutasarefs.length}</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">متوسط المساكن / متصرف</div>
+      <div class="stat-value">${avgPerM}</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-label">أكبر متصرف</div>
+      <div class="stat-value" style="font-size:0.85rem;line-height:1.3">${maxM.name}</div>
+      <div class="stat-sub">${maxM.count} مسكن</div>
+    </div>
+  `;
+
+  // ===== مخطط التوزيع =====
+  const chartData = {};
+  const chartColors = ['#1a7a40','#2da05a','#38b26a','#4fc47a','#5fd68a',
+    '#c9a227','#e0b830','#2471a3','#2e86c1','#c0392b','#e74c3c','#8e44ad','#6c3483','#1a5276'];
+  mutasarefs.forEach((m,i) => {
+    chartData[m.length > 30 ? m.substring(0,30)+'...' : m] = DATA.filter(r=>r['المتصرف']===m).length;
+  });
+  const sorted = Object.entries(chartData).sort((a,b)=>b[1]-a[1]);
+  const maxVal = sorted[0]?.[1] || 1;
+  const el = document.getElementById('mutasarefBarChart');
+  el.innerHTML = sorted.map(([label,val],i) => {
+    const pct = Math.round((val/maxVal)*100);
+    return `<div class="bar-row">
+      <div class="bar-label" style="width:240px;font-size:0.78rem" title="${label}">${label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${chartColors[i%chartColors.length]}">
+          <span>${val}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ===== جدول الإحصائيات =====
+  const rows = mutasarefs.map((m,i) => {
+    const units = DATA.filter(r=>r['المتصرف']===m);
+    const tot = units.length;
+    const occ = units.filter(r=>r['لقب الشاغل'] && r['لقب الشاغل']!=='شاغر' && r['لقب الشاغل']!=='').length;
+    const vac = units.filter(r=>r['لقب الشاغل']==='شاغر').length;
+    const rate = tot ? ((occ/tot)*100).toFixed(1) : 0;
+    const areas = units.map(r=>parseFloat(r['المساحة المغطاة'])).filter(v=>!isNaN(v));
+    const totalArea = areas.length ? areas.reduce((a,b)=>a+b,0).toFixed(1) : '—';
+    const avg = areas.length ? (areas.reduce((a,b)=>a+b,0)/areas.length).toFixed(1) : '—';
+    const wilayas = [...new Set(units.map(r=>r['إسم الولاية']).filter(Boolean))].length;
+    const typeCount = {};
+    units.forEach(r=>{ if(r['نوع المحل']) typeCount[r['نوع المحل']]=(typeCount[r['نوع المحل']]||0)+1; });
+    const topType = Object.entries(typeCount).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+    const color = rate>=80?'#1a7a40':rate>=50?'#c9a227':'#c0392b';
+    return `<tr style="cursor:pointer" onclick="selectMutasaref('${m.replace(/'/g,"\'")}')">
+      <td><strong style="font-size:0.82rem">${m}</strong></td>
+      <td style="text-align:center"><strong>${tot}</strong></td>
+      <td style="text-align:center;color:#1a7a40">${occ}</td>
+      <td style="text-align:center;color:#c0392b">${vac}</td>
+      <td style="text-align:center">
+        <div style="display:flex;align-items:center;gap:6px;justify-content:center">
+          <div style="width:55px;height:8px;background:#eee;border-radius:4px;overflow:hidden">
+            <div style="width:${rate}%;height:100%;background:${color};border-radius:4px"></div>
+          </div>
+          <span style="color:${color};font-weight:600;font-size:0.85rem">${rate}٪</span>
+        </div>
+      </td>
+      <td style="text-align:center">${totalArea}</td>
+      <td style="text-align:center">${avg}</td>
+      <td style="text-align:center">${wilayas}</td>
+      <td style="font-size:0.82rem">${topType}</td>
+    </tr>`;
+  });
+  document.getElementById('mutasarefTableBody').innerHTML = rows.join('');
+}
+
+function selectMutasaref(name) {
+  const units = DATA.filter(r=>r['المتصرف']===name);
+  const tot = units.length;
+  const occ = units.filter(r=>r['لقب الشاغل'] && r['لقب الشاغل']!=='شاغر' && r['لقب الشاغل']!=='').length;
+  const vac = units.filter(r=>r['لقب الشاغل']==='شاغر').length;
+  const areas = units.map(r=>parseFloat(r['المساحة المغطاة'])).filter(v=>!isNaN(v));
+  const avg = areas.length ? (areas.reduce((a,b)=>a+b,0)/areas.length).toFixed(1) : '—';
+  const maxA = areas.length ? Math.max(...areas) : '—';
+  const wilayas = [...new Set(units.map(r=>r['إسم الولاية']).filter(Boolean))].length;
+
+  document.getElementById('mutasarefDetailTitle').textContent = `🏛️ ${name}`;
+  document.getElementById('mutasarefDetailCards').innerHTML = `
+    <div class="stat-card green"><div class="stat-label">إجمالي المساكن</div><div class="stat-value">${tot}</div></div>
+    <div class="stat-card blue"><div class="stat-label">مشغولة</div><div class="stat-value">${occ}</div></div>
+    <div class="stat-card red"><div class="stat-label">شاغرة</div><div class="stat-value">${vac}</div></div>
+    <div class="stat-card gold"><div class="stat-label">متوسط المساحة</div><div class="stat-value">${avg}<span style="font-size:0.7rem"> م²</span></div></div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#6c3483,#8e44ad);color:#fff">
+      <div class="stat-label" style="color:rgba(255,255,255,0.8)">أكبر مساحة</div>
+      <div class="stat-value">${maxA}<span style="font-size:0.7rem"> م²</span></div>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#1a5276,#2471a3);color:#fff">
+      <div class="stat-label" style="color:rgba(255,255,255,0.8)">عدد الولايات</div>
+      <div class="stat-value">${wilayas}</div>
+    </div>
+  `;
+
+  // مخطط الأنواع
+  const typeCount = {};
+  units.forEach(r=>{ if(r['نوع المحل']) typeCount[r['نوع المحل']]=(typeCount[r['نوع المحل']]||0)+1; });
+  const ts = Object.entries(typeCount).sort((a,b)=>b[1]-a[1]);
+  buildBarChart('mutasarefTypeChart', Object.fromEntries(ts), ts[0]?.[1]||1,
+    ['#1a7a40','#c9a227','#2471a3','#c0392b','#8e44ad','#e67e22','#95a5a6']);
+
+  // مخطط الولايات
+  const regCount = {};
+  units.forEach(r=>{ if(r['إسم الولاية']) regCount[r['إسم الولاية']]=(regCount[r['إسم الولاية']]||0)+1; });
+  const rs = Object.entries(regCount).sort((a,b)=>b[1]-a[1]);
+  buildBarChart('mutasarefRegionChart', Object.fromEntries(rs), rs[0]?.[1]||1,
+    ['#1a7a40','#2da05a','#4fc47a','#70e89a','#c9a227','#e0b830','#2471a3','#c0392b']);
+
+  const section = document.getElementById('mutasarefDetailSection');
+  section.style.display = 'block';
+  section.scrollIntoView({behavior:'smooth'});
+}
+
+// ==================== REGIONS TAB ====================
+function buildRegionsTab() {
+  // ملء فلتر الولايات
+  const regions = [...new Set(DATA.map(r=>r['إسم الولاية']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const sel = document.getElementById('regionDetailFilter');
+  sel.innerHTML = '<option value="">كل الولايات</option>';
+  regions.forEach(r => { sel.innerHTML += `<option value="${r}">${r}</option>`; });
+
+  // بناء الجدول الرئيسي
+  const tbody = document.getElementById('regionTableBody');
+  const rows = regions.map(region => {
+    const units = DATA.filter(r => r['إسم الولاية'] === region);
+    const total = units.length;
+    const occupied = units.filter(r => r['لقب الشاغل'] && r['لقب الشاغل'] !== 'شاغر' && r['لقب الشاغل'] !== '').length;
+    const vacant = units.filter(r => r['لقب الشاغل'] === 'شاغر').length;
+    const occRate = total ? ((occupied/total)*100).toFixed(1) : 0;
+    const areas = units.map(r=>parseFloat(r['المساحة المغطاة'])).filter(v=>!isNaN(v));
+    const avgArea = areas.length ? (areas.reduce((a,b)=>a+b,0)/areas.length).toFixed(1) : '—';
+
+    // أكثر نوع
+    const typeCount = {};
+    units.forEach(r=>{ if(r['نوع المحل']) typeCount[r['نوع المحل']]=(typeCount[r['نوع المحل']]||0)+1; });
+    const topType = Object.entries(typeCount).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+
+    // الوضعية الغالبة
+    const legalCount = {};
+    units.forEach(r=>{ if(r['الوضعية العقارية']) legalCount[r['الوضعية العقارية']]=(legalCount[r['الوضعية العقارية']]||0)+1; });
+    const topLegal = Object.entries(legalCount).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+
+    const occColor = occRate >= 80 ? '#1a7a40' : occRate >= 50 ? '#c9a227' : '#c0392b';
+    return `<tr style="cursor:pointer" onclick="selectRegion('${region}')">
+      <td><strong>${region}</strong></td>
+      <td style="text-align:center">${total}</td>
+      <td style="text-align:center;color:#1a7a40"><strong>${occupied}</strong></td>
+      <td style="text-align:center;color:#c0392b">${vacant}</td>
+      <td style="text-align:center">
+        <div style="display:flex;align-items:center;gap:6px;justify-content:center">
+          <div style="width:60px;height:8px;background:#eee;border-radius:4px;overflow:hidden">
+            <div style="width:${occRate}%;height:100%;background:${occColor};border-radius:4px"></div>
+          </div>
+          <span style="color:${occColor};font-weight:600">${occRate}٪</span>
+        </div>
+      </td>
+      <td style="text-align:center">${avgArea}</td>
+      <td>${topType}</td>
+      <td>${topLegal}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = rows.join('');
+
+  // بطاقات الملخص
+  const totalUnits = DATA.length;
+  const totalRegions = regions.length;
+  const avgPerRegion = (totalUnits / totalRegions).toFixed(1);
+  const maxRegion = regions.reduce((best, r) => {
+    const c = DATA.filter(d=>d['إسم الولاية']===r).length;
+    return c > (best.count||0) ? {name:r, count:c} : best;
+  }, {});
+  document.getElementById('regionSummaryCards').innerHTML = `
+    <div class="stat-card green"><div class="stat-label">عدد الولايات</div><div class="stat-value">${totalRegions}</div></div>
+    <div class="stat-card blue"><div class="stat-label">متوسط المساكن/ولاية</div><div class="stat-value">${avgPerRegion}</div></div>
+    <div class="stat-card gold"><div class="stat-label">أكبر ولاية</div><div class="stat-value" style="font-size:1.1rem">${maxRegion.name}</div><div class="stat-sub">${maxRegion.count} مسكن</div></div>
+  `;
+
+  buildRegionDetail();
+}
+
+function selectRegion(region) {
+  document.getElementById('regionDetailFilter').value = region;
+  buildRegionDetail();
+  document.getElementById('regionDetailSection').scrollIntoView({behavior:'smooth'});
+}
+
+function buildRegionDetail() {
+  const region = document.getElementById('regionDetailFilter').value;
+  const section = document.getElementById('regionDetailSection');
+
+  if (!region) { section.style.display = 'none'; return; }
+
+  const units = DATA.filter(r => r['إسم الولاية'] === region);
+  const total = units.length;
+  const occupied = units.filter(r => r['لقب الشاغل'] && r['لقب الشاغل'] !== 'شاغر' && r['لقب الشاغل'] !== '').length;
+  const vacant = units.filter(r => r['لقب الشاغل'] === 'شاغر').length;
+  const areas = units.map(r=>parseFloat(r['المساحة المغطاة'])).filter(v=>!isNaN(v));
+  const avgArea = areas.length ? (areas.reduce((a,b)=>a+b,0)/areas.length).toFixed(1) : '—';
+  const maxArea = areas.length ? Math.max(...areas) : '—';
+  const munis = [...new Set(units.map(r=>r['إسم المعتمدية']).filter(Boolean))].length;
+
+  document.getElementById('regionDetailTitle').textContent = `📍 تفاصيل ولاية ${region}`;
+  document.getElementById('regionDetailCards').innerHTML = `
+    <div class="stat-card green"><div class="stat-label">إجمالي المساكن</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card blue"><div class="stat-label">مشغولة</div><div class="stat-value">${occupied}</div></div>
+    <div class="stat-card red"><div class="stat-label">شاغرة</div><div class="stat-value">${vacant}</div></div>
+    <div class="stat-card gold"><div class="stat-label">متوسط المساحة</div><div class="stat-value">${avgArea}<span style="font-size:0.7rem"> م²</span></div></div>
+    <div class="stat-card purple" style="background:linear-gradient(135deg,#6c3483,#8e44ad);color:#fff"><div class="stat-label" style="color:rgba(255,255,255,0.8)">أكبر مساحة</div><div class="stat-value">${maxArea}<span style="font-size:0.7rem"> م²</span></div></div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#1a5276,#2471a3);color:#fff"><div class="stat-label" style="color:rgba(255,255,255,0.8)">عدد المعتمديات</div><div class="stat-value">${munis}</div></div>
+  `;
+
+  // مخطط الأنواع
+  const typeCount = {};
+  units.forEach(r=>{ if(r['نوع المحل']) typeCount[r['نوع المحل']]=(typeCount[r['نوع المحل']]||0)+1; });
+  const typeSorted = Object.entries(typeCount).sort((a,b)=>b[1]-a[1]);
+  buildBarChart('regionTypeChart', Object.fromEntries(typeSorted), typeSorted[0]?.[1]||1,
+    ['#1a7a40','#c9a227','#2471a3','#c0392b','#8e44ad','#e67e22','#95a5a6']);
+
+  // مخطط الوضعية
+  const legalCount = {};
+  units.forEach(r=>{ if(r['الوضعية العقارية']) legalCount[r['الوضعية العقارية']]=(legalCount[r['الوضعية العقارية']]||0)+1; });
+  const legalSorted = Object.entries(legalCount).sort((a,b)=>b[1]-a[1]);
+  buildBarChart('regionLegalChart', Object.fromEntries(legalSorted), legalSorted[0]?.[1]||1,
+    ['#1a7a40','#c9a227','#c0392b','#8e44ad','#2471a3','#888']);
+
+  section.style.display = 'block';
+}
+
+window.onload = function() {
+  initAuth();
+};
+
+// ==================== TABS ====================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.closest('.tab-btn').classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'regions') buildRegionsTab();
+  if (tab === 'mutasaref') buildMutasarefTab();
+}
+
+// ==================== DASHBOARD ====================
+function buildBarChart(id, data, max, colors) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '';
+  Object.entries(data).forEach(([label, val], i) => {
+    const pct = Math.round((val / max) * 100);
+    el.innerHTML += `<div class="bar-row">
+      <div class="bar-label" title="${label}">${label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${colors[i]||colors[colors.length-1]}">
+          <span>${val}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+function buildDashboard() {
+  // ===== مخطط المتصرفين — أول مخطط =====
+  const mutDashCount = {};
+  DATA.forEach(r => { const v = r['المتصرف']; if (v) mutDashCount[v] = (mutDashCount[v]||0)+1; });
+  const mutDashSorted = Object.entries(mutDashCount).sort((a,b)=>b[1]-a[1]);
+  const mutDashLabels = Object.fromEntries(mutDashSorted.map(([k,v]) => [k.length>28?k.substring(0,28)+'…':k, v]));
+  const mutDashMax = mutDashSorted[0]?.[1] || 1;
+  const mutDashColors = ['#1a7a40','#2da05a','#c9a227','#2471a3','#c0392b','#8e44ad',
+    '#e67e22','#1a5276','#0e6655','#6c3483','#873600','#1a3a5c','#4a235a','#0b3d2e'];
+  buildBarChart('mutasarefDashChart', mutDashLabels, mutDashMax, mutDashColors);
+
+  // ===== مخطط الولايات =====
+  const regionCount = {};
+  DATA.forEach(r => { const v = r['إسم الولاية']; if (v) regionCount[v] = (regionCount[v]||0)+1; });
+  const regionSorted = Object.entries(regionCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  buildBarChart('regionChart', Object.fromEntries(regionSorted), regionSorted[0]?.[1]||1,
+    ['#1a7a40','#2da05a','#38b26a','#4fc47a','#5fd68a','#70e89a','#84c99b','#9bcaa0','#b2d4b5','#c8e4cb']);
+
+  // ===== مخطط الأنواع (donut) — ديناميكي =====
+  buildDonut();
+
+  // ===== مخطط الوضعية العقارية — ديناميكي =====
+  const legalCount = {};
+  DATA.forEach(r => {
+    const v = r['الوضعية العقارية'];
+    if (v) legalCount[v] = (legalCount[v] || 0) + 1;
+  });
+  const legalSorted = Object.entries(legalCount).sort((a,b)=>b[1]-a[1]);
+  const legalData = Object.fromEntries(legalSorted);
+  const legalMax = legalSorted[0]?.[1] || 1;
+  buildBarChart('legalChart', legalData, legalMax, ['#1a7a40','#c9a227','#c0392b','#8e44ad','#2471a3','#888']);
+
+  // ===== مخطط الرتب — ديناميكي =====
+  const rankCount = {};
+  DATA.forEach(r => {
+    const v = r['الرتبة'];
+    if (v) rankCount[v] = (rankCount[v] || 0) + 1;
+  });
+  const rankSorted = Object.entries(rankCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const rankData = Object.fromEntries(rankSorted);
+  const rankMax = rankSorted[0]?.[1] || 1;
+  buildBarChart('rankChart', rankData, rankMax, ['#0d5c2e','#1a7a40','#2da05a','#38b26a','#4fc47a','#70c87a','#90d89a','#b0e8ba']);
+
+}
+
+function buildDonut() {
+  // ===== مخطط الدونات — ديناميكي من البيانات الفعلية =====
+  const typeCount = {};
+  DATA.forEach(r => {
+    const v = r['نوع المحل'];
+    if (v) typeCount[v] = (typeCount[v] || 0) + 1;
+  });
+  const sorted = Object.entries(typeCount).sort((a,b)=>b[1]-a[1]);
+  // أظهر أكبر 6 أنواع، والباقي "أخرى"
+  const top = sorted.slice(0, 6);
+  const rest = sorted.slice(6).reduce((s,[,v])=>s+v, 0);
+  if (rest > 0) top.push(['أخرى', rest]);
+  const types = Object.fromEntries(top);
+
+  const colors = ['#1a7a40','#c9a227','#2471a3','#c0392b','#8e44ad','#e67e22','#95a5a6'];
+  const total = Object.values(types).reduce((a,b)=>a+b,0);
+  const cx=70,cy=70,r=55,r2=30;
+  let startAngle = -Math.PI/2;
+  let paths = '';
+  let legend = '';
+  Object.entries(types).forEach(([name,val],i) => {
+    const angle = (val/total)*2*Math.PI;
+    const x1=cx+r*Math.cos(startAngle), y1=cy+r*Math.sin(startAngle);
+    const x2=cx+r*Math.cos(startAngle+angle), y2=cy+r*Math.sin(startAngle+angle);
+    const xi1=cx+r2*Math.cos(startAngle), yi1=cy+r2*Math.sin(startAngle);
+    const xi2=cx+r2*Math.cos(startAngle+angle), yi2=cy+r2*Math.sin(startAngle+angle);
+    const large = angle > Math.PI ? 1 : 0;
+    paths += `<path d="M${xi1},${yi1} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} L${xi2},${yi2} A${r2},${r2} 0 ${large},0 ${xi1},${yi1}" fill="${colors[i]}" opacity="0.9"/>`;
+    legend += `<div class="legend-item"><div class="legend-dot" style="background:${colors[i]}"></div><span class="legend-name">${name}</span><span class="legend-val">${val}</span></div>`;
+    startAngle += angle;
+  });
+  document.getElementById('donutSvg').innerHTML = paths + `<text x="70" y="67" text-anchor="middle" font-size="14" font-weight="bold" fill="#0d5c2e">${total}</text><text x="70" y="82" text-anchor="middle" font-size="9" fill="#6b7f66">مسكن</text>`;
+  document.getElementById('donutLegend').innerHTML = legend;
+}
+
+// ==================== LIST TABLE ====================
+function populateFilters() {
+  const regions = [...new Set(DATA.map(r=>r['إسم الولاية']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const sel = document.getElementById('filterRegion');
+  sel.innerHTML = '<option value="">الكل</option>';
+  regions.forEach(r => { sel.innerHTML += `<option value="${r}">${r}</option>`; });
+
+  const ranks = [...new Set(DATA.map(r=>r['الرتبة']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const rSel = document.getElementById('occRankFilter');
+  rSel.innerHTML = '<option value="">الكل</option>';
+  ranks.forEach(r => { rSel.innerHTML += `<option value="${r}">${r}</option>`; });
+
+  const regOcc = document.getElementById('occRegionFilter');
+  regOcc.innerHTML = '<option value="">الكل</option>';
+  regions.forEach(r => { regOcc.innerHTML += `<option value="${r}">${r}</option>`; });
+
+  // نوع المحل — ديناميكي من البيانات الفعلية
+  const types = [...new Set(DATA.map(r=>r['نوع المحل']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const tSel = document.getElementById('filterType');
+  tSel.innerHTML = '<option value="">الكل</option>';
+  types.forEach(t => { tSel.innerHTML += `<option value="${t}">${t}</option>`; });
+
+  // الوضعية العقارية — ديناميكية من البيانات الفعلية
+  const legals = [...new Set(DATA.map(r=>r['الوضعية العقارية']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const lSel = document.getElementById('filterLegal');
+  lSel.innerHTML = '<option value="">الكل</option>';
+  legals.forEach(l => { lSel.innerHTML += `<option value="${l}">${l}</option>`; });
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const region = document.getElementById('filterRegion').value;
+  const type = document.getElementById('filterType').value;
+  const legal = document.getElementById('filterLegal').value;
+  const mutasaref = document.getElementById('filterMutasaref')?.value || '';
+
+  filtered = DATA.filter(r => {
+    const matchQ = !q || Object.values(r).some(v => String(v).toLowerCase().includes(q));
+    const matchRegion = !region || r['إسم الولاية'] === region;
+    const matchType = !type || r['نوع المحل'] === type;
+    const matchLegal = !legal || r['الوضعية العقارية'] === legal;
+    const matchMutasaref = !mutasaref || r['المتصرف'] === mutasaref;
+    return matchQ && matchRegion && matchType && matchLegal && matchMutasaref;
+  });
+
+  currentPage = 1;
+  renderTable();
+  document.getElementById('resultsInfo').innerHTML = `عرض <strong>${filtered.length}</strong> مسكن`;
+}
+
+function resetFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterRegion').value = '';
+  document.getElementById('filterType').value = '';
+  document.getElementById('filterLegal').value = '';
+  const mSel = document.getElementById('filterMutasaref');
+  if (mSel) mSel.value = '';
+  applyFilters();
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  applyFilters();
+}
+
+function renderTable() {
+  const start = (currentPage-1)*PER_PAGE;
+  const page = filtered.slice(start, start+PER_PAGE);
+  const tbody = document.getElementById('tableBody');
+  
+  document.getElementById('resultsInfo').innerHTML = `عرض <strong>${filtered.length}</strong> مسكن من أصل ${DATA.length}`;
+
+  if (!page.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><span class="emoji">🔍</span><p>لا توجد نتائج مطابقة</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = page.map((r, i) => {
+    const vacant = r['لقب الشاغل'] === 'شاغر';
+    const typeBadge = getTypeBadge(r['نوع المحل']);
+    const legalBadge = getLegalBadge(r['الوضعية العقارية']);
+    const name = vacant ? '<span style="color:#c0392b;font-weight:700">🔑 شاغر</span>' :
+      `<span class="name-cell">${r['إسم الشاغل']} ${r['لقب الشاغل']}</span>`;
+    return `<tr class="${vacant?'vacant-row':''}">
+      <td style="font-size:0.75rem;color:#888">${r['العدد الرتبي']}</td>
+      <td><strong>${r['إسم الولاية']}</strong></td>
+      <td>${r['إسم المعتمدية']}</td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r['العنوان']}">${r['العنوان']||'—'}</td>
+      <td>${typeBadge}</td>
+      <td><strong>${r['المساحة المغطاة']||'—'}</strong></td>
+      <td>${legalBadge}</td>
+      <td>${name}</td>
+      <td><button class="action-btn view-btn" onclick="openModal(${start+i})">عرض</button></td>
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+}
+
+function getTypeBadge(type) {
+  if (!type) return '<span class="badge badge-other">—</span>';
+  const cls = type==='فيلا'?'villa':type==='دار عربي'?'arab':type==='شقة'?'apt':'other';
+  return `<span class="badge badge-${cls}">${type}</span>`;
+}
+
+function getLegalBadge(status) {
+  if (!status) return '<span class="badge badge-unknown">—</span>';
+  const cls = status==='مسجل'?'registered':status==='غير مسجل'?'unregistered':'unknown';
+  return `<span class="badge badge-${cls}">${status}</span>`;
+}
+
+function renderPagination() {
+  const total = Math.ceil(filtered.length/PER_PAGE);
+  document.getElementById('pageInfo').textContent = `الصفحة ${currentPage} من ${total}`;
+  const btns = document.getElementById('pageBtns');
+  btns.innerHTML = '';
+  
+  const addBtn = (label, page, disabled=false) => {
+    btns.innerHTML += `<button class="page-btn ${page===currentPage?'active':''}" 
+      onclick="goPage(${page})" ${disabled?'disabled':''} style="${typeof page!=='number'?'font-size:1rem':''}">
+      ${label}</button>`;
+  };
+  
+  addBtn('‹', currentPage-1, currentPage<=1);
+  const start = Math.max(1, currentPage-2);
+  const end = Math.min(total, start+4);
+  for (let p=start; p<=end; p++) addBtn(p, p);
+  addBtn('›', currentPage+1, currentPage>=total);
+}
+
+function goPage(p) {
+  currentPage = p;
+  renderTable();
+  document.getElementById('panel-list').scrollTop = 0;
+}
+
+// ==================== OCCUPANTS ====================
+function buildOccupants() {
+  applyOccFilters();
+}
+
+function applyOccFilters() {
+  const q = document.getElementById('occSearch').value.toLowerCase();
+  const rank = document.getElementById('occRankFilter').value;
+  const region = document.getElementById('occRegionFilter').value;
+
+  occFiltered = DATA.filter(r => {
+    const notVacant = r['لقب الشاغل'] && r['لقب الشاغل'] !== 'شاغر' && r['إسم الشاغل'] && r['إسم الشاغل'] !== 'مسكن';
+    if (!notVacant) return false;
+    const matchQ = !q || (r['إسم الشاغل']||'').toLowerCase().includes(q) || (r['لقب الشاغل']||'').toLowerCase().includes(q);
+    const matchR = !rank || r['الرتبة'] === rank;
+    const matchReg = !region || r['إسم الولاية'] === region;
+    return matchQ && matchR && matchReg;
+  });
+
+  occPage = 1;
+  renderOccTable();
+}
+
+function renderOccTable() {
+  const start = (occPage-1)*PER_PAGE;
+  const page = occFiltered.slice(start, start+PER_PAGE);
+  document.getElementById('occResultsInfo').innerHTML = `عرض <strong>${occFiltered.length}</strong> شاغل`;
+  
+  const tbody = document.getElementById('occTableBody');
+  if (!page.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><span class="emoji">👤</span><p>لا توجد نتائج</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = page.map((r, i) => {
+    const idx = DATA.indexOf(r);
+    return `<tr>
+      <td class="name-cell">${r['إسم الشاغل']} ${r['لقب الشاغل']}</td>
+      <td>${r['الرتبة']||'—'}</td>
+      <td>${r['الخطة']||'—'}</td>
+      <td style="direction:ltr;text-align:right">${r['تاريخ_الولادة']||'—'}</td>
+      <td><strong>${r['إسم الولاية']}</strong></td>
+      <td>${r['إسم المعتمدية']}</td>
+      <td style="direction:ltr;text-align:right">${r['تاريخ_الإشغال']||'—'}</td>
+      <td><button class="action-btn view-btn" onclick="openModal(${idx})">عرض</button></td>
+    </tr>`;
+  }).join('');
+
+  // Simple pagination
+  const total = Math.ceil(occFiltered.length/PER_PAGE);
+  document.getElementById('occPageInfo').textContent = `الصفحة ${occPage} من ${total}`;
+  const btns = document.getElementById('occPageBtns');
+  btns.innerHTML = '';
+  btns.innerHTML += `<button class="page-btn" onclick="occGoPage(${occPage-1})" ${occPage<=1?'disabled':''}>‹</button>`;
+  const s = Math.max(1,occPage-2), e = Math.min(total,s+4);
+  for(let p=s;p<=e;p++) btns.innerHTML += `<button class="page-btn ${p===occPage?'active':''}" onclick="occGoPage(${p})">${p}</button>`;
+  btns.innerHTML += `<button class="page-btn" onclick="occGoPage(${occPage+1})" ${occPage>=total?'disabled':''}>›</button>`;
+}
+
+function occGoPage(p) { occPage=p; renderOccTable(); }
+
+// ==================== VACANT ====================
+function buildVacant() {
+  const vacant = DATA.filter(r => r['لقب الشاغل'] === 'شاغر');
+  document.getElementById('vacantTotal').textContent = vacant.length;
+
+  // بطاقات الأنواع — ديناميكية، تُعاد بناؤها في كل مرة
+  const colors = ['green','blue','gold','purple','teal'];
+  const container = document.getElementById('vacantTypeCards');
+  // احتفظ فقط بأول بطاقة (الإجمالي) واحذف الباقي
+  while (container.children.length > 1) container.removeChild(container.lastChild);
+
+  const types = [...new Set(DATA.map(r=>r['نوع المحل']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  types.forEach((type, i) => {
+    const count = vacant.filter(r=>r['نوع المحل']===type).length;
+    const card = document.createElement('div');
+    card.className = `stat-card ${colors[i % colors.length]}`;
+    card.innerHTML = `<div class="stat-label">${type} شاغر</div><div class="stat-value">${count}</div>`;
+    container.appendChild(card);
+  });
+
+  const tbody = document.getElementById('vacantTableBody');
+  tbody.innerHTML = vacant.map(r => {
+    const idx = DATA.indexOf(r);
+    return `<tr class="vacant-row">
+      <td style="font-size:0.75rem;color:#888">${r['العدد الرتبي']}</td>
+      <td><strong>${r['إسم الولاية']}</strong></td>
+      <td>${r['إسم المعتمدية']}</td>
+      <td>${r['العنوان']||'—'}</td>
+      <td>${getTypeBadge(r['نوع المحل'])}</td>
+      <td><strong>${r['المساحة المغطاة']||'—'}</strong></td>
+      <td>${getLegalBadge(r['الوضعية العقارية'])}</td>
+      <td>${r['تاريخ البناء']||'—'}</td>
+      <td><button class="action-btn view-btn" onclick="openModal(${idx})">عرض</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ==================== MODAL ====================
+function openModal(idx) {
+  const r = DATA[idx];
+  const vacant = r['لقب الشاغل'] === 'شاغر';
+  document.getElementById('modalTitle').textContent = vacant ? '🔑 مسكن شاغر' : `🏠 ${r['إسم الشاغل']} ${r['لقب الشاغل']}`;
+
+  const content = document.getElementById('modalContent');
+  content.innerHTML = `
+    <div class="detail-section-title">📍 معلومات المسكن</div>
+    <div class="detail-item"><div class="detail-key">العدد الرتبي</div><div class="detail-val" style="direction:ltr">${r['العدد الرتبي']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">الولاية / المعتمدية</div><div class="detail-val">${r['إسم الولاية']} / ${r['إسم المعتمدية']}</div></div>
+    <div class="detail-item full"><div class="detail-key">المتصرف</div><div class="detail-val">${r['المتصرف']||'—'}</div></div>
+    <div class="detail-item full"><div class="detail-key">العنوان</div><div class="detail-val">${r['العنوان']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">نوع المحل</div><div class="detail-val">${r['نوع المحل']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">تاريخ البناء</div><div class="detail-val">${r['تاريخ البناء']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">المساحة المغطاة</div><div class="detail-val">${r['المساحة المغطاة']||'—'} م²</div></div>
+    <div class="detail-item"><div class="detail-key">المساحة الجملية</div><div class="detail-val">${r['المساحة الجملية']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">الوضعية العقارية</div><div class="detail-val">${r['الوضعية العقارية']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">عدد_ الرسم</div><div class="detail-val">${r['عدد_ الرسم']||'—'}</div></div>
+    
+    <div class="detail-section-title">🔧 التجهيزات</div>
+    <div class="detail-item"><div class="detail-key">الكهرباء</div><div class="detail-val">${r['الكهرباء']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">عداد الكهرباء</div><div class="detail-val" style="direction:ltr">${r['عداد الكهرباء']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">عداد الماء</div><div class="detail-val" style="direction:ltr">${r['عداد الماء']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">عدد الغرف</div><div class="detail-val">${r['عدد الغرف']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">بيوت الراحة</div><div class="detail-val">${r['عدد  بيوت الراحة']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">الأدواش</div><div class="detail-val">${r['عدد الأدواش']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">المطابخ</div><div class="detail-val">${r['عدد المطابخ']||'—'}</div></div>
+    
+    ${!vacant ? `
+    <div class="detail-section-title">👤 معلومات الشاغل</div>
+    <div class="detail-item"><div class="detail-key">الاسم</div><div class="detail-val">${r['إسم الشاغل']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">اللقب</div><div class="detail-val">${r['لقب الشاغل']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">تاريخ الولادة</div><div class="detail-val" style="direction:ltr">${r['تاريخ_الولادة']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">الرتبة</div><div class="detail-val">${r['الرتبة']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">الخطة</div><div class="detail-val">${r['الخطة']||'—'}</div></div>
+    <div class="detail-item"><div class="detail-key">تاريخ الإشغال</div><div class="detail-val" style="direction:ltr">${r['تاريخ_الإشغال']||'—'}</div></div>
+    ` : '<div class="detail-item full" style="background:#ffebee"><div class="detail-key">الحالة</div><div class="detail-val" style="color:#c0392b;font-size:1.1rem">🔑 مسكن شاغر — متاح للإسناد</div></div>'}
+  `;
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+</script>
+</body>
+</html>
